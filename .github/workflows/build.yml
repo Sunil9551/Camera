@@ -5,6 +5,7 @@ on:
     branches: [ "main", "master" ]
   pull_request:
     branches: [ "main", "master" ]
+  workflow_dispatch:
 
 jobs:
   build:
@@ -29,14 +30,31 @@ jobs:
     - name: Make Gradlew Executable
       run: chmod +x gradlew
 
-    - name: Build Debug APK
-      run: ./gradlew assembleDebug --stacktrace
-
-    - name: Rename APK
-      run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Camera-debug.apk
+    - name: Build Signed Release (or Debug if signing secrets are not set)
+      env:
+        ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      run: |
+        if [ "$GITHUB_EVENT_NAME" != "pull_request" ] \
+          && [ -n "$ANDROID_KEYSTORE_BASE64" ] \
+          && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
+          && [ -n "$ANDROID_KEY_ALIAS" ] \
+          && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/camera-release-key.jks"
+          export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/camera-release-key.jks"
+          ./gradlew assembleRelease --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Camera-release.apk
+          echo "APK_TYPE=release" >> "$GITHUB_ENV"
+        else
+          ./gradlew assembleDebug --stacktrace
+          cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Camera-debug.apk
+          echo "APK_TYPE=debug" >> "$GITHUB_ENV"
+        fi
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: Camera-Debug-APK
-        path: app/build/outputs/apk/debug/Camera-debug.apk
+        name: Camera-${{ env.APK_TYPE }}-APK
+        path: app/build/outputs/apk/**/*.apk
