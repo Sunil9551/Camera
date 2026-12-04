@@ -24,8 +24,20 @@ jobs:
     - name: Setup Gradle
       uses: gradle/actions/setup-gradle@v3
 
-    - name: Generate Compatible Gradle Wrapper
-      run: gradle wrapper --gradle-version 8.5
+    - name: Generate Compatible Gradle Wrapper (retry on Maven rate limits)
+      run: |
+        for attempt in 1 2 3 4 5; do
+          if gradle wrapper --gradle-version 8.5; then
+            exit 0
+          fi
+          if [ "$attempt" -eq 5 ]; then
+            echo "Gradle wrapper setup failed after 5 attempts."
+            exit 1
+          fi
+          delay=$((attempt * 30))
+          echo "Retrying wrapper setup in ${delay} seconds..."
+          sleep "$delay"
+        done
 
     - name: Make Gradlew Executable
       run: chmod +x gradlew
@@ -37,6 +49,21 @@ jobs:
         ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
         ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: |
+        run_gradle_with_retry() {
+          for attempt in 1 2 3 4 5; do
+            if ./gradlew "$@"; then
+              return 0
+            fi
+            if [ "$attempt" -eq 5 ]; then
+              echo "Gradle build failed after 5 attempts."
+              return 1
+            fi
+            delay=$((attempt * 30))
+            echo "Retrying Gradle build in ${delay} seconds..."
+            sleep "$delay"
+          done
+        }
+
         if [ "$GITHUB_EVENT_NAME" != "pull_request" ] \
           && [ -n "$ANDROID_KEYSTORE_BASE64" ] \
           && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] \
@@ -44,11 +71,11 @@ jobs:
           && [ -n "$ANDROID_KEY_PASSWORD" ]; then
           echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/camera-release-key.jks"
           export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/camera-release-key.jks"
-          ./gradlew assembleRelease --stacktrace
+          run_gradle_with_retry assembleRelease --stacktrace
           cp app/build/outputs/apk/release/app-release.apk app/build/outputs/apk/release/Camera-release.apk
           echo "APK_TYPE=release" >> "$GITHUB_ENV"
         else
-          ./gradlew assembleDebug --stacktrace
+          run_gradle_with_retry assembleDebug --stacktrace
           cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/Camera-debug.apk
           echo "APK_TYPE=debug" >> "$GITHUB_ENV"
         fi
