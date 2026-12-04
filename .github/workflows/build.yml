@@ -33,9 +33,9 @@ jobs:
     - name: Build Signed Release (or Debug if signing secrets are not set)
       env:
         ANDROID_KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        ANDROID_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        ANDROID_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       run: |
         if [ "$GITHUB_EVENT_NAME" != "pull_request" ] \
           && [ -n "$ANDROID_KEYSTORE_BASE64" ] \
