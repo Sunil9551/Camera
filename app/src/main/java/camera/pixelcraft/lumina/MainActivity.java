@@ -93,7 +93,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static final int REQUEST_PERMISSIONS = 101;
     private static final String PHOTO_FOLDER = "Images";
-    private static final String VIDEO_FOLDER = "Video clips";
+    private static final String VIDEO_FOLDER = "Videos";
 
     private TextureView viewFinder;
     private TextView tvTimer;
@@ -735,7 +735,7 @@ public class MainActivity extends AppCompatActivity {
 
     /**
      * Creates the MediaStore entry with the next free sequential name
-     * (Video_clip_0000.mp4, Video_clip_0001.mp4 ...).
+     * (Video_0000.mp4, Video_0001.mp4 ...).
      *
      * Android hides media that other installs of the app made (for example from before the
      * package name changed), so our list of used names can be incomplete. When a hidden file
@@ -1146,7 +1146,7 @@ public class MainActivity extends AppCompatActivity {
         int count = 0;
         String name;
         do {
-            name = String.format(Locale.US, "Video_clip_%04d.mp4", count++);
+            name = String.format(Locale.US, "Video_%04d.mp4", count++);
     } while (used.contains(name) || (videoDir != null && new File(videoDir, name).exists()));
     return name;
 }
