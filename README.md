@@ -164,9 +164,9 @@ DCIM/Video clips/
 
 with filenames such as:
 
-Video_clip_0000.mp4
-Video_clip_0001.mp4
-Video_clip_0002.mp4
+Video_0000.mp4
+Video_0001.mp4
+Video_0002.mp4
 
 ---
 
